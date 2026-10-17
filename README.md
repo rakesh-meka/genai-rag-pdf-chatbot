@@ -31,7 +31,7 @@ Built using Streamlit, LangChain, FAISS, Hugging Face Embeddings and Groq-powere
 | Component           | Technology              |
 | ------------------- | ----------------------- |
 | Frontend            | Streamlit               |
-| LLM                 | Groq (Llama Models)     |
+| LLM                 | Groq                    |
 | Framework           | LangChain               |
 | Embeddings          | Hugging Face Embeddings |
 | Vector Database     | FAISS                   |
