@@ -121,7 +121,7 @@ streamlit run main.py
 
 **Assistant:**
 
-> Retrieval-Augmented Generation (RAG) combines information retrieval with language generation. Relevant document chunks are retrieved first and then provided to the language model to generate accurate, context-aware answers grounded in the source content.
+> Naive Retrieval-Augmented Generation (RAG) combines information retrieval with language generation. Relevant document chunks are retrieved first and then provided to the language model to generate accurate, context-aware answers grounded in the source content.
 
 ---
 
