@@ -135,7 +135,7 @@ streamlit run main.py
 * Prompt Engineering
 * Document Question Answering
 * Streamlit Application Development
-* LangChain Framework
+* LangChain
 * FAISS Vector Search
 
 ---
