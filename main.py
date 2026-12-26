@@ -53,6 +53,10 @@ load_dotenv()
 
 groq_key = os.getenv("GROQ_API_KEY")
 
+# llama-3.3-70b-versatile was shut down by Groq on 16 Aug 2026.
+# Model is now configurable so the next migration is a one-line .env change.
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+
 if not groq_key:
     st.error(
         "GROQ_API_KEY not found. Add it to .env locally or Streamlit Secrets."
@@ -60,18 +64,22 @@ if not groq_key:
     st.stop()
 
 # ==========================================
-# LLM
+# LLM + EMBEDDINGS
 # ==========================================
+
+
+@st.cache_resource
+def load_embeddings():
+    return HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+
 
 llm = ChatGroq(
     groq_api_key=groq_key,
-    model_name="llama-3.3-70b-versatile",
+    model_name=GROQ_MODEL,
     temperature=0,
 )
 
-embeddings = HuggingFaceEmbeddings(
-    model_name="all-MiniLM-L6-v2"
-)
+embeddings = load_embeddings()
 
 # ==========================================
 # SESSION STATE
@@ -86,24 +94,27 @@ if "vectorstore" not in st.session_state:
 if "pdf_ready" not in st.session_state:
     st.session_state.pdf_ready = False
 
+if "file_sig" not in st.session_state:
+    st.session_state.file_sig = None
+
 # ==========================================
 # SIDEBAR
 # ==========================================
 
 with st.sidebar:
 
-    st.title("📚 AskYourPDF")
+    st.title(" AskYourPDF")
 
     st.markdown("---")
 
     st.markdown(
-        """
+        f"""
         ### About
 
         Upload one or more PDF files and chat with them.
 
         **Tech Stack**
-        - Groq
+        - Groq (`{GROQ_MODEL}`)
         - LangChain
         - FAISS
         - HuggingFace
@@ -145,6 +156,19 @@ uploaded_files = st.file_uploader(
     accept_multiple_files=True,
 )
 
+# Reset the index whenever the set of uploaded files changes
+file_sig = (
+    tuple((f.name, f.size) for f in uploaded_files)
+    if uploaded_files
+    else None
+)
+
+if file_sig != st.session_state.file_sig:
+    st.session_state.file_sig = file_sig
+    st.session_state.vectorstore = None
+    st.session_state.pdf_ready = False
+    st.session_state.messages = []
+
 # ==========================================
 # PROCESS PDFS
 # ==========================================
@@ -152,7 +176,7 @@ uploaded_files = st.file_uploader(
 if uploaded_files and not st.session_state.pdf_ready:
 
     with st.spinner(
-        "📄 Processing PDFs, Please wait...!"
+        "📄 Processing PDF's, Please wait...!"
     ):
 
         try:
@@ -169,9 +193,11 @@ if uploaded_files and not st.session_state.pdf_ready:
                     tmp_file.write(uploaded_file.read())
                     pdf_path = tmp_file.name
 
-                loader = PyPDFLoader(pdf_path)
-
-                docs = loader.load()
+                try:
+                    loader = PyPDFLoader(pdf_path)
+                    docs = loader.load()
+                finally:
+                    os.remove(pdf_path)
 
                 all_docs.extend(docs)
 
@@ -207,10 +233,6 @@ if uploaded_files and not st.session_state.pdf_ready:
 
             st.session_state.vectorstore = vectorstore
             st.session_state.pdf_ready = True
-
-            st.success(
-                print("Sucessfully Uploaded!")
-            )
 
         except Exception as e:
 
